@@ -1996,10 +1996,29 @@ function tarifa(id){
   }
   return tarifas[id]||tarifas._medio;
 }
-V.precioEstimado=function(d){
+/* Fórmula del taller para muebles fuera de la medida del catálogo
+   (más de 160 cm de largo, 30 de alto o 27 de fondo): largo × alto × fondo × factor.
+   Blanco mate: 4,012. Si lleva cualquier otro color (cuerpo, puertas, cubierta o una pieza): 5,247. */
+V.FORMULA={blanco:4.012,color:5.247,max:{w:160,h:30,d:27},redondeo:1000};
+V.esGrande=function(d){const M=V.FORMULA.max;return d.piezas.some(q=>q.t==='mueble'&&(q.w>M.w||q.h>M.h||(q.d||0)>M.d));};
+V.llevaColor=function(d){const c=k=>!!k&&k!=='blanco';return c(d.madera)||c(d.frente)||c(d.cubierta)||d.piezas.some(q=>c(q.mad));};
+function estimadoTarifa(d){
   const u=V.unidadesTrabajo(d)*V.factorColor(d),T=V.TRABAJO;
-  if(!(u>0))return null;
-  return Math.max(T.minimo,Math.round(tarifa(d.perfil)*u/T.redondeo)*T.redondeo);
+  return u>0?tarifa(d.perfil)*u:0;
+}
+V.precioEstimado=function(d){
+  const T=V.TRABAJO;
+  if(V.esGrande(d)){
+    const F=V.FORMULA,k=V.llevaColor(d)?F.color:F.blanco;
+    let p=0;d.piezas.forEach(q=>{if(q.t==='mueble')p+=q.w*q.h*(q.d||0)*k;});
+    /* Repisas y paneles sueltos se cobran como siempre, con la tarifa de los modelos */
+    const resto=d.piezas.filter(q=>q.t!=='mueble'&&q.t!=='tv');
+    if(resto.length)p+=estimadoTarifa(Object.assign({},d,{piezas:resto}));
+    return Math.max(T.minimo,Math.round(p/F.redondeo)*F.redondeo);
+  }
+  const p=estimadoTarifa(d);
+  if(!(p>0))return null;
+  return Math.max(T.minimo,Math.round(p/T.redondeo)*T.redondeo);
 };
 /* Lo que se cobra: el precio de catálogo si no cambió nada; si cambió, el estimado */
 V.precioPedido=function(d){return V.precioDe(d)||V.precioEstimado(d);};
