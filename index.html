@@ -2006,8 +2006,17 @@ function estimadoTarifa(d){
   const u=V.unidadesTrabajo(d)*V.factorColor(d),T=V.TRABAJO;
   return u>0?tarifa(d.perfil)*u:0;
 }
+/* Regla del taller: si cambian el tamaño (más grande o más pequeño), si quitan o agregan piezas,
+   o si el diseño se hizo desde cero, no se vende en línea: se cotiza por WhatsApp.
+   Cambiar colores, puertas o cajones sin tocar las medidas sí se puede comprar. */
+V.cambioMedida=function(d){
+  if(!V.PERFILES.some(p=>p.id===d.perfil))return true;
+  const firma=x=>x.piezas.filter(q=>q.t!=='tv').map(q=>[q.t,Math.round(q.w),Math.round(q.h),Math.round(q.d||0)].join(':')).sort().join('|');
+  return firma(d)!==firma(V.crearDiseno(d.perfil));
+};
 V.precioEstimado=function(d){
   const T=V.TRABAJO;
+  if(V.cambioMedida(d))return null;
   if(V.esGrande(d)){
     const F=V.FORMULA,k=V.llevaColor(d)?F.color:F.blanco;
     let p=0;d.piezas.forEach(q=>{if(q.t==='mueble')p+=q.w*q.h*(q.d||0)*k;});
@@ -3112,7 +3121,7 @@ function pie(){
   const b=V.bbox(St.d,true),n=St.d.piezas.filter(q=>q.t!=='tv').length;
   $('#dz-medida').textContent=b.vacio?'Sin piezas':cm(b.w)+' × '+cm(b.h)+' cm · '+n+(n===1?' pieza':' piezas');
   const pr=V.precioDe(St.d),est=pr?0:V.precioEstimado(St.d);
-  $('#dz-precio').textContent=pr?V.dinero(pr):est?V.dinero(est)+' · personalizado':'Personalizado · a cotizar';
+  $('#dz-precio').textContent=pr?V.dinero(pr):est?V.dinero(est)+' · personalizado':'Otra medida · cotizar por WhatsApp';
   const i=TABS.findIndex(t=>t[0]===St.tab),sig=TABS[i+1];
   const bt=$('#dz-sig');
   bt.hidden=!sig;
@@ -3510,7 +3519,8 @@ function htmlEnviar(){
     ${sel('instala','¿Necesitas instalación?',INSTALA_OPC,f.instala)}
     <div class="f-c"><label for="f-notas">Algo más que debamos saber</label><textarea id="f-notas" data-f="notas" rows="3">${esc(f.notas)}</textarea></div>
     ${pr?`<div class="pago"><h3>Comprar en línea</h3><p>Este modelo tiene precio de catálogo: <b>${V.dinero(pr)}</b>. Agrégalo al carrito, escribe tu ciudad y paga con el envío incluido.</p><button type="button" class="btn btn-p btn-gde" data-a="alCarrito">Agregar al carrito</button></div>`
-      :est?`<div class="pago"><h3>Comprar tu diseño en línea</h3><p>Con tus medidas y piezas, tu diseño cuesta <b>${V.dinero(est)}</b>. Agrégalo al carrito y paga con el envío incluido. Antes de fabricar revisamos contigo cada medida.</p><button type="button" class="btn btn-p btn-gde" data-a="alCarrito">Agregar mi diseño al carrito</button></div>`:''}
+      :est?`<div class="pago"><h3>Comprar tu diseño en línea</h3><p>Con tus medidas y piezas, tu diseño cuesta <b>${V.dinero(est)}</b>. Agrégalo al carrito y paga con el envío incluido. Antes de fabricar revisamos contigo cada medida.</p><button type="button" class="btn btn-p btn-gde" data-a="alCarrito">Agregar mi diseño al carrito</button></div>`
+      :`<div class="pago pago-cot"><h3>Este diseño se cotiza por WhatsApp</h3><p>Cambiaste las medidas del mueble, así que no se puede comprar en línea. Envíanos tu diseño por WhatsApp y te damos el precio exacto.</p></div>`}
     <a id="f-enviar" class="btn btn-wa btn-gde" target="_blank" rel="noopener" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Enviar por WhatsApp</a>
     <p class="nota" id="f-nota-wa">Se abre WhatsApp con tu diseño escrito. Solo revisa y toca enviar.</p>
     <div id="f-luego" class="luego" hidden>
