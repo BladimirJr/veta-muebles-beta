@@ -1401,7 +1401,7 @@ V.MODELOS.forEach(m=>{
     const piezas=[{t:'mueble',w:m.w,h:30,d:27,cx:0,y:35,cables:!!m.tv,raiz:RAIZ[m.raiz]()}].concat(clone(m.extra||[]));
     if(m.tv)piezas.push({t:'tv',pulgadas:m.tv,cx:0,y:82});
     V.PERFILES.push({id,modelo:m.id,cat:m.cat,nombre:m.nombre,tipo:'Repisa flotante · '+m.w+' cm',color,texto:m.texto,etiquetas:m.etiquetas,
-      madera:cuerpo,frente:frente||null,cubierta:cubierta||null,veta:'v',pared:'yeso',piezas});
+      madera:cuerpo,frente:frente||null,cubierta:cubierta||null,veta:'v',pared:cuerpo==='blanco'?'piedra':'yeso',piezas});
   });
 });
 V.modeloDe=id=>V.MODELOS.find(m=>m.variantes.indexOf(id)>=0)||null;
@@ -1411,7 +1411,7 @@ V.modeloDe=id=>V.MODELOS.find(m=>m.variantes.indexOf(id)>=0)||null;
 V.FOTOS={"r2p80_blanco":[[1,0,960,1280],[2,0,960,1280],[3,1,864,1152]],"r2p80_arena":[[1,0,960,1280],[2,0,960,1280],[3,0,960,1280],[4,1,864,1152]],"r2p80_full":[[1,0,1024,1024]],"re120_humo":[[1,0,960,1280],[2,0,960,1280]],"re120_arena":[[1,0,960,1280],[2,1,864,1152]],"r3p120_blanco":[[1,0,960,1280],[2,1,1280,1024]],"r3p120_arena":[[1,0,960,1280],[2,1,1280,1024]],"r3p120_humo":[[1,0,960,1280],[2,1,1280,1024]],"r3p120_cubarena":[[1,0,960,1280],[2,0,720,1280],[3,1,1280,698]],"r3p120_cubhumo":[[1,0,960,1280],[2,0,960,1280]],"r3p120_full":[[1,0,864,1152],[2,0,960,1280]],"r3p140_blanco":[[1,0,960,1280]],"r3e147_blanco":[[1,0,1024,1024],[2,0,960,1280]],"r3s120_arena":[[1,0,960,1280],[2,1,1280,698]],"r3n120":[[1,0,960,1280],[2,1,1280,835]],"r4p160_blanco":[[1,0,864,1152],[2,0,960,1280]],"r4p160_arena":[[1,1,672,436]],"r4p160_humo":[[1,1,672,436]],"rc160":[[1,0,864,1152],[2,0,960,1280],[3,0,960,1280]]};
 V.fotos=id=>(V.FOTOS[id]||[]).map(([n,ia,w,h])=>({g:'img/catalogo/'+id+'-'+n+'.webp',m:'img/catalogo/'+id+'-'+n+'-m.webp',ia:!!ia,w,h}));
 
-V.PERFIL_CERO={id:'cero',cat:'',nombre:'Desde cero',tipo:'Una caja vacía para empezar',madera:'blanco',pared:'yeso',
+V.PERFIL_CERO={id:'cero',cat:'',nombre:'Desde cero',tipo:'Una caja vacía para empezar',madera:'blanco',pared:'piedra',
   piezas:[{t:'mueble',w:100,h:40,d:32,cx:0,y:60,raiz:a()}]};
 
 V.PALETA=[
@@ -1905,7 +1905,7 @@ V.svgFrente=function(d,o){
 
 /* Plano con medidas: el mueble en perspectiva (frente, tapa y costado), con los colores reales
    y las cotas de largo, alto y fondo. Lo dibuja la página a partir del diseño. */
-V.COLOR_PLANO={blanco:'#F6F4EF',arena:'#D8C3A1',humo:'#8C857E'};
+V.COLOR_PLANO={blanco:'#F6F4EF',arena:'#CDBFA8',humo:'#6E6A63'};
 V.svgPlano=function(d){
   const P=d.piezas.filter(q=>q.t==='mueble');if(!P.length)return '';
   const K=.55,KY=.34,tinta='#2A1E16',CP=V.COLOR_PLANO,col=k=>CP[k]||CP.blanco;
@@ -2084,8 +2084,8 @@ const T=window.THREE;
 V.MATERIAL='RH Original';
 V.MADERAS={
   blanco:{n:'Blanco mate',nota:'Blanco liso y mate, sin veta. Limpio y luminoso.',base:'#ECEAE5',liso:true,r:.72},
-  arena:{n:'Arena',nota:'Madera clara con veta fina y recta.',base:'#CDB797',osc:'#A68E6E',cla:'#DECCAD',mod:'recta',r:.6},
-  humo:{n:'Humo',nota:'Madera gris con vetas marcadas.',base:'#827B74',osc:'#57514B',cla:'#A49D96',mod:'recta',r:.56}
+  arena:{n:'Arena',nota:'Madera clara con veta fina y recta.',base:'#C2B49C',osc:'#A39479',cla:'#D2C6B0',t3:{base:'#978A76',osc:'#7B6F5C',cla:'#AB9E88'},mod:'recta',r:.6},
+  humo:{n:'Humo',nota:'Madera gris con vetas marcadas.',base:'#625E58',osc:'#45423D',cla:'#7E7972',t3:{base:'#373633',osc:'#262523',cla:'#4D4B47'},mod:'recta',r:.56}
 };
 /* Texto de los colores de un diseño: "Blanco mate" o "Cuerpo Blanco mate · puertas Arena · cubierta Humo" */
 V.textoAcabado=function(d){
@@ -2116,7 +2116,7 @@ V.PAREDES={
 function rgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];}
 
 /* Pinta una tabla de madera en un canvas: anillos, fibras y poros */
-V.pintarMadera=function(clave,W,H){
+V.pintarMadera=function(clave,W,H,en3D){
   const def=V.MADERAS[clave];
   W=W||1024;H=H||512;
   const c=document.createElement('canvas');c.width=W;c.height=H;
@@ -2128,7 +2128,7 @@ V.pintarMadera=function(clave,W,H){
     for(let i=0;i<3200;i++){g.globalAlpha=.02+r()*.03;g.fillStyle=r()<.5?'#000':'#fff';g.fillRect(r()*W,r()*H,2,2);}
     g.globalAlpha=1;return c;
   }
-  const base=rgb(def.base),osc=rgb(def.osc),cla=rgb(def.cla);
+  const P=en3D&&def.t3?def.t3:def,base=rgb(P.base),osc=rgb(P.osc),cla=rgb(P.cla);
   const GW=12,GH=18,A=new Float32Array(GW*GH),B=new Float32Array(GW*GH);
   for(let i=0;i<A.length;i++){A[i]=r();B[i]=r();}
   const suav=F=>{
@@ -2291,7 +2291,7 @@ class Lotes{
 const texCache={};
 function texMadera(clave){
   if(texCache[clave])return texCache[clave];
-  const t=new T.CanvasTexture(V.pintarMadera(clave,1024,512));
+  const t=new T.CanvasTexture(V.pintarMadera(clave,1024,512,true));
   t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;
   return texCache[clave]=t;
 }
@@ -2852,7 +2852,7 @@ class Escena{
     this.grupo=res.grupo;this.anim=res.anim;this.S.add(this.grupo);
     this.d=d;this.tieneTV=d.piezas.some(q=>q.t==='tv');
     const col=(V.PAREDES[d.pared]||V.PAREDES.yeso).c;
-    this.mPared.color.set(col);this.S.background=new T.Color(col);
+    this.mPared.color.set(col).convertSRGBToLinear();this.S.background=new T.Color(col).convertSRGBToLinear();
     this.bb=V.bbox(d);
     this._sombras();
     this._aplicarAb();
@@ -3400,7 +3400,7 @@ const acciones={
     St.d.piezas=St.d.piezas.filter(x=>x.id!==q.id);St.sel=null;validarSel();
     dibujar({encuadrar:true});commit();pintarTab();pie();
   },
-  madera(b){St.d.madera=b.dataset.id;dibujar();commit();pintarTab();pie();},
+  madera(b){St.d.madera=b.dataset.id;if(St.d.madera==='blanco'&&St.d.pared==='yeso')St.d.pared='piedra';dibujar();commit();pintarTab();pie();},
   frente(b){St.d.frente=b.dataset.id==='igual'?null:b.dataset.id;dibujar();commit();pintarTab();pie();},
   cubierta(b){St.d.cubierta=b.dataset.id==='igual'?null:b.dataset.id;dibujar();commit();pintarTab();pie();},
   tirador(b){St.d.tirador=b.dataset.id;dibujar();commit();pintarTab();},
